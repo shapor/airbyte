@@ -33,28 +33,28 @@ for more details.
 
 ## Getting Started
 
-#### Requirements
+### Requirements
 
 1. MSSQL Server `Azure SQL Database`, `Azure Synapse Analytics`, `Azure SQL Managed Instance`,
    `SQL Server 2022`, `SQL Server 2019`, `SQL Server 2017`, `SQL Server 2016`, `SQL Server 2014`, `SQL Server 2012`,
    `PDW 2008R2 AU34`.
-2. Create a dedicated read-only Airbyte user with access to all tables needed for replication
-3. If you want to use CDC, please see [the relevant section below](mssql.md#change-data-capture-cdc)
-   for further setup requirements
+2. Create a dedicated read-only Airbyte user with access to all tables needed for replication.
+3. If you want to use CDC, see [the relevant section below](mssql.md#change-data-capture-cdc)
+   for further setup requirements.
 
-#### 1. Make sure your database is accessible from the machine running Airbyte
+### 1. Make sure your database is accessible from the machine running Airbyte
 
 This is dependent on your networking setup. The easiest way to verify if Airbyte is able to connect
 to your MSSQL instance is via the check connection tool in the UI.
 
-#### 2. Create a dedicated read-only user with access to the relevant tables \(Recommended but optional\)
+### 2. Create a dedicated read-only user with access to the relevant tables (recommended but optional)
 
 This step is optional but highly recommended to allow for better permission control and auditing.
 Alternatively, you can use Airbyte with an existing user in your database.
 
-#### 3. Your database user should now be ready for use with Airbyte!
+### 3. Your database user should now be ready for use with Airbyte!
 
-#### Airbyte Cloud
+### Airbyte Cloud
 
 On Airbyte Cloud, only secured connections to your MSSQL instance are supported in source
 configuration. You may either configure your connection using one of the supported SSL Methods or by
@@ -109,9 +109,9 @@ approaches CDC.
   your table in the destination, consider using non-CDC incremental and occasionally reset the data
   and re-sync.
 - If your table has a primary key but doesn't have a reasonable cursor field for incremental syncing
-  \(i.e. `updated_at`\), CDC allows you to sync your table incrementally.
+  (such as `updated_at`), CDC allows you to sync your table incrementally.
 
-#### CDC Limitations
+### CDC Limitations
 
 - Make sure to read our [CDC docs](../../platform/understanding-airbyte/cdc) to see limitations that
   impact all databases using CDC replication.
@@ -296,62 +296,34 @@ GO
 
 ## Connection to MSSQL via an SSH Tunnel
 
-Airbyte has the ability to connect to a MSSQL instance via an SSH Tunnel. The reason you might want
-to do this because it is not possible \(or against security policy\) to connect to the database
-directly \(e.g. it does not have a public IP address\).
+Airbyte can connect to a MSSQL instance via an SSH tunnel. Use this option when it is not possible
+(or against security policy) to connect to the database directly, for example, when the database
+does not have a public IP address.
 
-When using an SSH tunnel, you are configuring Airbyte to connect to an intermediate server \(a.k.a.
-a bastion server\) that _does_ have direct access to the database. Airbyte connects to the bastion
-and then asks the bastion to connect directly to the server.
+When using an SSH tunnel, Airbyte connects to an intermediate server (also known as a bastion or
+jump server) that has direct access to the database. Airbyte connects to the bastion, and the
+bastion connects to the database on Airbyte's behalf.
 
-Using this feature requires additional configuration, when creating the source. We will talk through
-what each piece of configuration means.
+To configure an SSH tunnel:
 
-1. Configure all fields for the source as you normally would, except `SSH Tunnel Method`.
-2. `SSH Tunnel Method` defaults to `No Tunnel` \(meaning a direct connection\). If you want to use
-   an
-
-   SSH Tunnel choose `SSH Key Authentication` or `Password Authentication`.
-
-   1. Choose `Key Authentication` if you will be using an RSA private key as your secret for
-
-      establishing the SSH Tunnel \(see below for more information on generating this key\).
-
-   2. Choose `Password Authentication` if you will be using a password as your secret for
-      establishing
-
-      the SSH Tunnel.
-
-3. `SSH Tunnel Jump Server Host` refers to the intermediate \(bastion\) server that Airbyte will
-   connect to. This should
-
-   be a hostname or an IP Address.
-
-4. `SSH Connection Port` is the port on the bastion server with which to make the SSH connection.
-   The default port for
-
-   SSH connections is `22`, so unless you have explicitly changed something, go with the default.
-
-5. `SSH Login Username` is the username that Airbyte should use when connecting to the bastion
-   server. This is NOT the
-
-   MSSQL username.
-
-6. If you are using `Password Authentication`, then `SSH Login Username` should be set to the
-
-   password of the User from the previous step. If you are using `SSH Key Authentication` leave this
-
-   blank. Again, this is not the MSSQL password, but the password for the OS-user that Airbyte is
-
-   using to perform commands on the bastion.
-
-7. If you are using `SSH Key Authentication`, then `SSH Private Key` should be set to the RSA
-
-   private Key that you are using to create the SSH connection. This should be the full contents of
-
-   the key file starting with `-----BEGIN RSA PRIVATE KEY-----` and ending
-
-   with `-----END RSA PRIVATE KEY-----`.
+1. Configure all fields for the source as you normally would, except **SSH Tunnel Method**.
+2. For **SSH Tunnel Method**, select one of the following options:
+   - **No Tunnel** for a direct connection to the database (the default).
+   - **SSH Key Authentication** to use an RSA private key as your secret for establishing the
+     SSH tunnel. See [Generating an SSH Key Pair](#generating-an-ssh-key-pair) below.
+   - **Password Authentication** to use a password as your secret for establishing the SSH tunnel.
+3. For **SSH Tunnel Jump Server Host**, enter the hostname or IP address of the intermediate
+   (bastion) server that Airbyte will connect to.
+4. For **SSH Connection Port**, enter the port on the bastion server that accepts SSH connections.
+   The default SSH port is `22`.
+5. For **SSH Login Username**, enter the OS-level username that Airbyte should use when connecting
+   to the bastion server. This is **not** the MSSQL username.
+6. If you selected **Password Authentication**, set **Password** to the OS-level password for the
+   user from the previous step. This is **not** the MSSQL password; it is the password for the
+   OS user that Airbyte uses to log in to the bastion.
+7. If you selected **SSH Key Authentication**, set **SSH Private Key** to the RSA private key used
+   to establish the SSH connection. Provide the full contents of the key file, starting with
+   `-----BEGIN RSA PRIVATE KEY-----` and ending with `-----END RSA PRIVATE KEY-----`.
 
 ### Generating an SSH Key Pair
 
